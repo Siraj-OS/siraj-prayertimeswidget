@@ -13,8 +13,6 @@ import "OfflinePrayerCalc.js" as OfflineCalc
 PlasmoidItem {
     id: root
 
-    Layout.minimumWidth: Kirigami.Units.gridUnit * 6.5
-    Layout.preferredWidth: Kirigami.Units.gridUnit * 6.5
     Plasmoid.backgroundHints: (Plasmoid.configuration.showBackground === undefined || Plasmoid.configuration.showBackground) ? PlasmaCore.Types.StandardBackground : PlasmaCore.Types.NoBackground
 
 
@@ -46,9 +44,11 @@ PlasmoidItem {
     property bool storedContinuousActive: false
     property bool storedWasPlaying: false
 
+    property var previousPrayerDateTime: null
     property var nextPrayerDateTime: null
     property string timeUntilNextPrayer: ""
     property bool blockAdhanOnFetch: false
+    property string nextPrayerKey: ""
     property string nextPrayerNameForDisplay: ""
     property string nextPrayerTimeForDisplay: ""
 
@@ -444,11 +444,10 @@ PlasmoidItem {
         nextPrayerName: root.nextPrayerNameForDisplay
         nextPrayerTime: root.nextPrayerTimeForDisplay
         countdownText: root.timeUntilNextPrayer
-        isPrePrayerAlertActive: false
         plasmoidItem: root
         languageIndex: root.languageIndex
         hourFormat: Plasmoid.configuration.hourFormat
-        compactStyle: Plasmoid.configuration.compactStyle || 0
+        compactStyle: Plasmoid.configuration.compactStyle !== undefined ? Plasmoid.configuration.compactStyle : 1
     }
 
     fullRepresentation: Item {
@@ -462,139 +461,287 @@ PlasmoidItem {
         onVisibleChanged: {
             if (visible && Object.keys(root.displayPrayerTimes).length > 0) root.highlightActivePrayer(root.displayPrayerTimes);
         }
-        Layout.minimumWidth: Kirigami.Units.gridUnit * 23.3
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 22
         Layout.minimumHeight: mainColumn.implicitHeight
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 23.3
+        Layout.preferredWidth: Kirigami.Units.gridUnit * 24
         Layout.preferredHeight: mainColumn.implicitHeight
 
-        Column {
+        readonly property real cycleProgress: {
+            let _tick = root.timeUntilNextPrayer;
+            if (!root.nextPrayerDateTime || !root.previousPrayerDateTime) return 0.0;
+            let total = root.nextPrayerDateTime.getTime() - root.previousPrayerDateTime.getTime();
+            if (total <= 0) return 0.0;
+            let elapsed = Date.now() - root.previousPrayerDateTime.getTime();
+            return Math.max(0.0, Math.min(1.0, elapsed / total));
+        }
+
+        ColumnLayout {
             id: mainColumn
             width: parent.width
-            padding: Kirigami.Units.largeSpacing
-            spacing: Kirigami.Units.smallSpacing
-            anchors.centerIn: parent
+            LayoutMirroring.enabled: root.languageIndex === 1
+            LayoutMirroring.childrenInherit: true
+            spacing: Kirigami.Units.smallSpacing * 1.5
 
-            Label {
-                text: "{صّلِ عَلۓِ مُحَمد ﷺ}"
-                font.pointSize: Kirigami.Theme.defaultFont.pointSize + 3
-                font.weight: Font.Bold
-                wrapMode: Text.WordWrap
-                horizontalAlignment: Text.AlignHCenter
-                anchors.horizontalCenter: parent.horizontalCenter
-            }
+            // --- Header: Salawat, Hijri Date & Location Pill ---
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.largeSpacing
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                spacing: 4
 
-            Label {
-                text: root.hijriDateDisplay
-                width: parent.width - (Kirigami.Units.largeSpacing * 2)
-                fontSizeMode: (Plasmoid.configuration.useDynamicFont === undefined || Plasmoid.configuration.useDynamicFont) ? Text.Fit : Text.FixedSize
-                minimumPixelSize: 10
-                font.pixelSize: (Plasmoid.configuration.useDynamicFont === undefined || Plasmoid.configuration.useDynamicFont) ? Math.min(parent.width * 0.04, 32) : Kirigami.Theme.smallFont.pixelSize
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Kirigami.Units.smallSpacing
 
-                font.weight: Font.Bold
-                opacity: 0.9
-                anchors.horizontalCenter: parent.horizontalCenter
-                horizontalAlignment: Text.AlignHCenter
-            }
+                    Kirigami.Icon {
+                        source: Qt.resolvedUrl("../icons/mosque.svg")
+                        isMask: true
+                        color: Kirigami.Theme.highlightColor
+                        Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                        Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                    }
 
-            Label {
-                text: root.specialIslamicDateMessage
-                visible: root.specialIslamicDateMessage !== ""
-                width: parent.width - (Kirigami.Units.largeSpacing * 2)
-                fontSizeMode: (Plasmoid.configuration.useDynamicFont === undefined || Plasmoid.configuration.useDynamicFont) ? Text.Fit : Text.FixedSize
-                minimumPixelSize: 10
-                font.pixelSize: (Plasmoid.configuration.useDynamicFont === undefined || Plasmoid.configuration.useDynamicFont) ? Math.min(parent.width * 0.035, 27) : Kirigami.Theme.smallFont.pixelSize
-                font.weight: Font.Bold
-                opacity: 0.85
-                anchors.horizontalCenter: parent.horizontalCenter
-                wrapMode: Text.WordWrap
-                horizontalAlignment: Text.AlignHCenter
-            }
+                    Label {
+                        text: root.languageIndex === 1 ? "صلِّ على محمد ﷺ" : "Prayer Times"
+                        font.pointSize: Kirigami.Theme.defaultFont.pointSize + 2
+                        font.weight: Font.Bold
+                        Layout.fillWidth: true
+                    }
 
-            Label {
-                text: {
-                    if (!root.timeUntilNextPrayer) return "";
-                    if (root.languageIndex === 1) return i18n("الوقت المتبقي على الصلاة : %1", root.timeUntilNextPrayer);
-                    else if (root.languageIndex === 2) return i18n("Sıradaki vakte kalan süre: %1", root.timeUntilNextPrayer);
-                    else return i18n("Time until next prayer: %1", root.timeUntilNextPrayer);
-                }
-                visible: root.timeUntilNextPrayer !== "" && root.timeUntilNextPrayer !== i18n("Prayer time!")
+                    Rectangle {
+                        radius: 6
+                        color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08)
+                        implicitWidth: locLabel.implicitWidth + 14
+                        implicitHeight: locLabel.implicitHeight + 6
+                        visible: locLabel.text !== ""
 
-
-                width: parent.width - (Kirigami.Units.largeSpacing * 2)
-                fontSizeMode: (Plasmoid.configuration.useDynamicFont === undefined || Plasmoid.configuration.useDynamicFont) ? Text.Fit : Text.FixedSize
-                minimumPixelSize: 10
-                font.pixelSize: (Plasmoid.configuration.useDynamicFont === undefined || Plasmoid.configuration.useDynamicFont) ? Math.min(parent.width * 0.048, 34) : Kirigami.Theme.smallFont.pixelSize
-
-                font.weight: Font.Bold
-                opacity: 0.95
-                color: Kirigami.Theme.textColor
-                anchors.horizontalCenter: parent.horizontalCenter
-                horizontalAlignment: Text.AlignHCenter
-            }
-            PlasmaComponents.MenuSeparator {
-                width: parent.width - (parent.padding * 2)
-                topPadding: Kirigami.Units.moderateSpacing
-                bottomPadding: Kirigami.Units.smallSpacing
-            }
-
-            Repeater {
-                model: {
-                    let base = Logic.PRAYER_KEYS.slice();
-                    if (Plasmoid.configuration.showMidnight) base.push("Midnight");
-                    if (Plasmoid.configuration.showLastThird) base.push("Lastthird");
-                    return base;
-                }
-                delegate: Rectangle {
-                    width: parent.width - (Kirigami.Units.largeSpacing * 2)
-                    height: Kirigami.Units.gridUnit * 2.3
-                    radius: 8
-                    color: root.activePrayer === modelData ? Kirigami.Theme.highlightColor : "transparent"
-                    RowLayout {
-                        anchors.fill: parent
-                        LayoutMirroring.enabled: root.languageIndex === 1
-                        LayoutMirroring.childrenInherit: true
-                        anchors.leftMargin: Kirigami.Units.largeSpacing
-                        anchors.rightMargin: Kirigami.Units.largeSpacing
                         Label {
-                            text: getPrayerName(root.languageIndex, modelData) + (Plasmoid.configuration.showEmojis ? " " + (Logic.prayerEmojis[modelData] || "") : "")
-                            color: parent.parent.color === Kirigami.Theme.highlightColor ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
-                            font.weight: Font.Bold
-                            font.pointSize: Kirigami.Theme.defaultFont.pointSize + 3
+                            id: locLabel
+                            anchors.centerIn: parent
+                            font.pointSize: Kirigami.Theme.smallFont.pointSize
+                            opacity: 0.85
+                            text: {
+                                let offlineTag = (Plasmoid.configuration.forceOfflineMode || Plasmoid.configuration.isOfflineFallback)
+                                    ? (root.languageIndex === 1 ? " • محلي" : " • Offline")
+                                    : "";
+                                let cityStr = Plasmoid.configuration.city || "";
+                                if (cityStr !== "") return cityStr + offlineTag;
+                                if (root.useCoordinates && root.latitude && root.longitude) return Number(root.latitude).toFixed(1) + ", " + Number(root.longitude).toFixed(1) + offlineTag;
+                                return offlineTag.replace(" • ", "");
+                            }
                         }
-                        Item { Layout.fillWidth: true }
+                    }
+                }
+
+                Label {
+                    Layout.fillWidth: true
+                    text: root.hijriDateDisplay
+                    font.pointSize: Kirigami.Theme.defaultFont.pointSize + 0.5
+                    font.weight: Font.Medium
+                    opacity: 0.8
+                    elide: Text.ElideRight
+                }
+            }
+
+            // --- Special Islamic Date Pill (when active) ---
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                visible: root.specialIslamicDateMessage !== ""
+                radius: 8
+                color: Qt.rgba(0.35, 0.80, 0.56, 0.16)
+                border.width: 1
+                border.color: Qt.rgba(0.35, 0.80, 0.56, 0.35)
+                implicitHeight: specialMsgLabel.implicitHeight + 12
+
+                Label {
+                    id: specialMsgLabel
+                    anchors.fill: parent
+                    anchors.margins: 6
+                    text: root.specialIslamicDateMessage
+                    font.weight: Font.DemiBold
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                }
+            }
+
+            // --- Next Prayer Hero Card ---
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                radius: 10
+                color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.14)
+                border.width: 1
+                border.color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.30)
+                implicitHeight: heroCol.implicitHeight + (Kirigami.Units.mediumSpacing * 2)
+
+                ColumnLayout {
+                    id: heroCol
+                    anchors.fill: parent
+                    anchors.margins: Kirigami.Units.mediumSpacing
+                    spacing: Kirigami.Units.smallSpacing
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Kirigami.Units.smallSpacing
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+
+                            Label {
+                                text: root.languageIndex === 1 ? "الصلاة القادمة" : (root.languageIndex === 2 ? "Sıradaki Vakit" : "Next Prayer")
+                                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                opacity: 0.78
+                            }
+
+                            Label {
+                                text: root.nextPrayerNameForDisplay + (root.nextPrayerTimeForDisplay ? (" • " + root.nextPrayerTimeForDisplay) : "")
+                                font.pointSize: Kirigami.Theme.defaultFont.pointSize + 2.5
+                                font.weight: Font.Bold
+                                font.features: ({ "tnum": 1 })
+                            }
+                        }
+
                         Label {
-                            text: root.to12HourTime(root.displayPrayerTimes[modelData], Plasmoid.configuration.hourFormat)
-                            color: parent.parent.color === Kirigami.Theme.highlightColor ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
-                            font.pointSize: Kirigami.Theme.defaultFont.pointSize + 2
+                            visible: root.timeUntilNextPrayer !== ""
+                            text: root.timeUntilNextPrayer === i18n("Prayer time!")
+                                ? root.timeUntilNextPrayer
+                                : ("-" + root.timeUntilNextPrayer)
+                            font.pointSize: Kirigami.Theme.defaultFont.pointSize + 4
+                            font.weight: Font.Bold
+                            font.features: ({ "tnum": 1 })
+                            color: Kirigami.Theme.highlightColor
+                        }
+                    }
+
+                    // Slim cycle progress indicator
+                    Rectangle {
+                        Layout.fillWidth: true
+                        height: 4
+                        radius: 2
+                        color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.12)
+                        visible: root.timeUntilNextPrayer !== "" && root.timeUntilNextPrayer !== i18n("Prayer time!")
+
+                        Rectangle {
+                            width: Math.max(4, parent.width * fullView.cycleProgress)
+                            height: parent.height
+                            radius: 2
+                            color: Kirigami.Theme.highlightColor
                         }
                     }
                 }
             }
 
-            PlasmaComponents.MenuSeparator {
-                width: parent.width - (parent.padding * 2)
-                topPadding: Kirigami.Units.smallSpacing
-                bottomPadding: Kirigami.Units.smallSpacing
+            // --- Daily Prayer Schedule ---
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                spacing: 4
+
+                Repeater {
+                    model: {
+                        let base = Logic.PRAYER_KEYS.slice();
+                        if (Plasmoid.configuration.showMidnight) base.push("Midnight");
+                        if (Plasmoid.configuration.showLastThird) base.push("Lastthird");
+                        return base;
+                    }
+                    delegate: Rectangle {
+                        id: prayerRow
+                        readonly property bool isActive: root.activePrayer === modelData
+                        readonly property bool isNext: root.nextPrayerKey === modelData
+
+                        Layout.fillWidth: true
+                        height: Kirigami.Units.gridUnit * 2.25
+                        radius: 8
+
+                        color: isActive
+                            ? Kirigami.Theme.highlightColor
+                            : (rowHover.hovered ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.06) : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.025))
+
+                        border.width: isNext && !isActive ? 1 : 0
+                        border.color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.45)
+
+                        HoverHandler {
+                            id: rowHover
+                        }
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: Kirigami.Units.mediumSpacing
+                            anchors.rightMargin: Kirigami.Units.mediumSpacing
+                            spacing: Kirigami.Units.smallSpacing
+
+                            Rectangle {
+                                width: 6
+                                height: 6
+                                radius: 3
+                                visible: prayerRow.isActive || prayerRow.isNext
+                                color: prayerRow.isActive ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.highlightColor
+                            }
+
+                            Label {
+                                text: getPrayerName(root.languageIndex, modelData) + (Plasmoid.configuration.showEmojis ? " " + (Logic.prayerEmojis[modelData] || "") : "")
+                                color: prayerRow.isActive ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+                                font.weight: (prayerRow.isActive || prayerRow.isNext) ? Font.Bold : Font.Medium
+                                font.pointSize: Kirigami.Theme.defaultFont.pointSize + 1.5
+                                Layout.fillWidth: true
+                            }
+
+                            Label {
+                                text: root.to12HourTime(root.displayPrayerTimes[modelData], Plasmoid.configuration.hourFormat)
+                                color: prayerRow.isActive ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+                                font.weight: (prayerRow.isActive || prayerRow.isNext) ? Font.Bold : Font.Normal
+                                font.pointSize: Kirigami.Theme.defaultFont.pointSize + 1.5
+                                font.features: ({ "tnum": 1 })
+                            }
+                        }
+                    }
+                }
             }
 
-            PlasmaComponents.Button {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: parent.width - (parent.padding * 2)
-                text: root.languageIndex === 1 ? "القرآن الكريم" : (root.languageIndex === 2 ? "Kur'an-ı Kerim" : "Quran")
+            // --- Quran Quick Footer ---
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                Layout.bottomMargin: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.smallSpacing
                 visible: Plasmoid.configuration.enableQuran
-                onClicked: {
-                    var quranComp = Qt.createComponent("QuranDialog.qml");
-                    if (quranComp.status === Component.Ready) {
-                        var dialog = quranComp.createObject(fullView, {
-                            widgetRoot: root,
-                            playerA: playerA,
-                            playerB: playerB,
-                            adhanStopTimer: adhanStopTimer
-                        });
-                        if (dialog) dialog.open();
-                        else console.error("Failed to create Quran dialog");
-                    } else if (quranComp.status === Component.Error) {
-                        console.error("Error loading Quran Dialog component:", quranComp.errorString());
+
+                PlasmaComponents.Button {
+                    Layout.fillWidth: true
+                    icon.name: "book-open-variant"
+                    text: root.languageIndex === 1 ? "القرآن الكريم والآية اليومية" : (root.languageIndex === 2 ? "Kur'an-ı Kerim" : "Quran & Daily Verse")
+                    onClicked: {
+                        var quranComp = Qt.createComponent("QuranDialog.qml");
+                        if (quranComp.status === Component.Ready) {
+                            var dialog = quranComp.createObject(fullView, {
+                                widgetRoot: root,
+                                playerA: playerA,
+                                playerB: playerB,
+                                adhanStopTimer: adhanStopTimer
+                            });
+                            if (dialog) dialog.open();
+                            else console.error("Failed to create Quran dialog");
+                        } else if (quranComp.status === Component.Error) {
+                            console.error("Error loading Quran Dialog component:", quranComp.errorString());
+                        }
+                    }
+                }
+
+                PlasmaComponents.ToolButton {
+                    visible: playerA.source.toString() !== "" || playerB.source.toString() !== ""
+                    icon.name: root.isAnyAudioPlaying ? "media-playback-pause" : "media-playback-start"
+                    onClicked: root.togglePlayback()
+                    PlasmaComponents.ToolTip {
+                        text: root.isAnyAudioPlaying
+                            ? (root.languageIndex === 1 ? "إيقاف التلاوة" : "Pause recitation")
+                            : (root.languageIndex === 1 ? "تشغيل التلاوة" : "Play recitation")
                     }
                 }
             }
@@ -994,27 +1141,51 @@ PlasmoidItem {
         const now = new Date()
         const currentTimeStr = ("0" + now.getHours()).slice(-2) + ":" + ("0" + now.getMinutes()).slice(-2)
 
-        let nextPrayerKey = "", nextPrayerRawTime = ""
-        for (const key of Logic.PRAYER_KEYS_WITH_ADHAN) {
+        let nextPrayerKey = "", nextPrayerRawTime = "", prevPrayerRawTime = "";
+        let keys = Logic.PRAYER_KEYS_WITH_ADHAN;
+        for (let idx = 0; idx < keys.length; idx++) {
+            const key = keys[idx];
             if (prayerData[key] && prayerData[key] !== "--:--" && prayerData[key] > currentTimeStr) {
-                nextPrayerKey = key; nextPrayerRawTime = prayerData[key]; break
+                nextPrayerKey = key;
+                nextPrayerRawTime = prayerData[key];
+                if (idx > 0) prevPrayerRawTime = prayerData[keys[idx - 1]] || "";
+                break;
             }
         }
         if (nextPrayerKey === "" && prayerData["Fajr"] && prayerData["Fajr"] !== "--:--") {
-            nextPrayerKey = "Fajr"; nextPrayerRawTime = prayerData["Fajr"]
+            nextPrayerKey = "Fajr";
+            nextPrayerRawTime = prayerData["Fajr"];
+            prevPrayerRawTime = prayerData["Isha"] || "";
         } else if (nextPrayerKey === "") {
-            root.nextPrayerDateTime = null; return
+            root.nextPrayerDateTime = null;
+            root.previousPrayerDateTime = null;
+            root.nextPrayerKey = "";
+            return;
         }
 
-        root.nextPrayerNameForDisplay = getPrayerName(root.languageIndex, nextPrayerKey)
-        root.nextPrayerTimeForDisplay = to12HourTime(nextPrayerRawTime, Plasmoid.configuration.hourFormat)
+        root.nextPrayerKey = nextPrayerKey;
+        root.nextPrayerNameForDisplay = getPrayerName(root.languageIndex, nextPrayerKey);
+        root.nextPrayerTimeForDisplay = to12HourTime(nextPrayerRawTime, Plasmoid.configuration.hourFormat);
 
-        let nextPrayerDateObj = parseTime(nextPrayerRawTime)
+        let nextPrayerDateObj = parseTime(nextPrayerRawTime);
         if (nextPrayerDateObj) {
-            if (nextPrayerKey === "Fajr" && now > nextPrayerDateObj) nextPrayerDateObj.setDate(nextPrayerDateObj.getDate() + 1)
-                root.nextPrayerDateTime = nextPrayerDateObj
+            if (nextPrayerKey === "Fajr" && now > nextPrayerDateObj) nextPrayerDateObj.setDate(nextPrayerDateObj.getDate() + 1);
+            root.nextPrayerDateTime = nextPrayerDateObj;
         } else {
-            root.nextPrayerDateTime = null
+            root.nextPrayerDateTime = null;
+        }
+
+        let prevPrayerDateObj = prevPrayerRawTime ? parseTime(prevPrayerRawTime) : null;
+        if (!prevPrayerDateObj && nextPrayerKey === "Fajr" && prayerData["Isha"] && prayerData["Isha"] !== "--:--") {
+            prevPrayerDateObj = parseTime(prayerData["Isha"]);
+        }
+        if (prevPrayerDateObj && root.nextPrayerDateTime) {
+            if (prevPrayerDateObj > root.nextPrayerDateTime || prevPrayerDateObj > now) {
+                prevPrayerDateObj.setDate(prevPrayerDateObj.getDate() - 1);
+            }
+            root.previousPrayerDateTime = prevPrayerDateObj;
+        } else {
+            root.previousPrayerDateTime = null;
         }
     }
 

@@ -9,19 +9,16 @@ import org.kde.kirigami as Kirigami
 Item {
     id: root
 
-    // --- Master Toggles ---
+    // --- User Preferences & Toggles ---
     property bool quranEnabled: Plasmoid.configuration.enableQuran !== undefined ? Plasmoid.configuration.enableQuran : true
-    property bool mediaBtnEnabled: Plasmoid.configuration.showCompactMediaButton !== undefined ? Plasmoid.configuration.showCompactMediaButton : true
+    property bool mediaBtnEnabled: Plasmoid.configuration.showCompactMediaButton !== undefined ? Plasmoid.configuration.showCompactMediaButton : false
     property bool showMediaBtn: quranEnabled && mediaBtnEnabled
+    property bool showCompactIcon: Plasmoid.configuration.showCompactIcon !== undefined ? Plasmoid.configuration.showCompactIcon : true
+    property bool compactAutoWidth: Plasmoid.configuration.compactAutoWidth !== undefined ? Plasmoid.configuration.compactAutoWidth : true
+    property int configuredMinWidth: Plasmoid.configuration.compactMinWidth !== undefined ? Plasmoid.configuration.compactMinWidth : 170
+    property int fontScalePercent: Plasmoid.configuration.compactFontScale !== undefined ? Plasmoid.configuration.compactFontScale : 100
 
-    property real customFontSize: Kirigami.Theme.defaultFont.pointSize * 1.05
-
-    property real baseWidth: (compactStyle === 1) ? Kirigami.Units.gridUnit * 7.5 :
-    (compactStyle === 3 || compactStyle === 5) ? Kirigami.Units.gridUnit * 9.5 :
-    (compactStyle === 4) ? Kirigami.Units.gridUnit * 8.5 :
-    Kirigami.Units.gridUnit * 7.5
-
-    implicitWidth: showMediaBtn ? baseWidth + Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing : baseWidth
+    property real customFontSize: Math.max(7.5, Kirigami.Theme.defaultFont.pointSize * (fontScalePercent / 100.0))
 
     // --- Properties passed from main.qml ---
     property var prayerTimesData: ({})
@@ -29,7 +26,7 @@ Item {
     property string nextPrayerName: ""
     property string nextPrayerTime: ""
     property string countdownText: ""
-    property int compactStyle: 0
+    property int compactStyle: 1
 
     // --- Properties for language and format ---
     property int languageIndex: 0
@@ -38,10 +35,28 @@ Item {
     // --- Internal Properties ---
     property bool isPrePrayerAlertActive: false
     property bool toggleViewIsPrayerTime: true
-    readonly property int maxCompactLabelPixelSize: Kirigami.Theme.defaultFont.pixelSize
-    readonly property int minCompactLabelPixelSize: 7
+    readonly property bool isVerticalPanel: Plasmoid.formFactor === PlasmaCore.Types.Vertical
 
-    // --- Helper function to get localized text ---
+    // Compute natural content width so Plasma panels never crush the widget to 0px
+    readonly property real naturalContentWidth: Math.ceil(contentRow.implicitWidth + (Kirigami.Units.largeSpacing * 1.5))
+    readonly property real effectivePanelWidth: compactAutoWidth
+        ? Math.max(configuredMinWidth, naturalContentWidth)
+        : Math.max(80, configuredMinWidth)
+    readonly property real effectivePanelHeight: Math.max(Kirigami.Units.gridUnit * 2, Math.ceil(contentRow.implicitHeight + Kirigami.Units.smallSpacing))
+
+    implicitWidth: effectivePanelWidth
+    implicitHeight: effectivePanelHeight
+
+    Layout.minimumWidth: isVerticalPanel ? Kirigami.Units.gridUnit * 2 : effectivePanelWidth
+    Layout.preferredWidth: isVerticalPanel ? -1 : effectivePanelWidth
+    Layout.maximumWidth: isVerticalPanel ? -1 : (compactAutoWidth ? effectivePanelWidth + Kirigami.Units.gridUnit * 2 : effectivePanelWidth)
+
+    Layout.minimumHeight: isVerticalPanel ? Math.max(Kirigami.Units.gridUnit * 2.5, effectivePanelHeight) : Kirigami.Units.gridUnit * 1.6
+    Layout.preferredHeight: isVerticalPanel ? Layout.minimumHeight : -1
+    Layout.fillHeight: !isVerticalPanel
+    Layout.fillWidth: isVerticalPanel
+
+    // --- Localized helper strings ---
     function getRemainingText() {
         if (languageIndex === 1) return "بعد";
         if (languageIndex === 2) return "Sonra";
@@ -49,18 +64,17 @@ Item {
     }
 
     function getTimeLeftText() {
-        if (languageIndex === 1) return "الوقت المتبقي:";
-        if (languageIndex === 2) return "Kalan Süre:";
-        return i18n("Time Left:");
+        if (languageIndex === 1) return "المتبقي";
+        if (languageIndex === 2) return "Kalan";
+        return i18n("Left");
     }
+
     function getCompactRemainingWord() {
         if (languageIndex === 1) return "متبقي";
         if (languageIndex === 2) return "kaldı";
         return "left";
     }
 
-
-    // --- Helper function to parse time string to Date object ---
     function parseTimeToDate(timeString) {
         if (!timeString || timeString === "--:--") return null;
 
@@ -109,25 +123,16 @@ Item {
             }
 
             let now = new Date();
-
-            if (nextPrayerName === "Fajr" && prayerTimeObj < now) {
+            if (prayerTimeObj < now && (nextPrayerName === "Fajr" || nextPrayerName === "الفجر" || nextPrayerName === "İmsak")) {
                 prayerTimeObj.setDate(prayerTimeObj.getDate() + 1);
             }
 
             let timeDiff = prayerTimeObj.getTime() - now.getTime();
             let fiveMinutesInMs = 5 * 60 * 1000;
-            let newAlertState = (timeDiff > 0 && timeDiff <= fiveMinutesInMs);
-
-            if (root.isPrePrayerAlertActive && !newAlertState) {
-                alertBackground.color = "transparent";
-                gradientBackground.opacity = 0.0;
-            }
-
-            root.isPrePrayerAlertActive = newAlertState;
+            root.isPrePrayerAlertActive = (timeDiff > 0 && timeDiff <= fiveMinutesInMs);
         }
     }
 
-    // --- Timers for Toggle Mode ---
     Connections {
         target: Plasmoid.configuration
         function onValueChanged(key) {
@@ -137,12 +142,13 @@ Item {
         }
     }
 
-    readonly property int toggleDisplayDurationMs: 18000  // 18s showing prayer times
-    readonly property int toggleRemainingDurationMs: 8000  // 8s showing countdown
+    // --- Timers for Toggle Mode ---
+    readonly property int toggleDisplayDurationMs: 18000
+    readonly property int toggleRemainingDurationMs: 8000
     Timer {
         id: toggleTimer
         interval: root.toggleDisplayDurationMs
-        running: root.compactStyle === 2 || root.compactStyle === 4
+        running: root.compactStyle === 2 || root.compactStyle === 3
         repeat: true
         onTriggered: {
             root.toggleViewIsPrayerTime = false;
@@ -159,75 +165,51 @@ Item {
         }
     }
 
-
+    // --- Hover & Subtle Pre-Prayer Pill Background ---
     Rectangle {
-        id: alertBackground
+        id: surfacePill
         anchors.fill: parent
-
-        color: "transparent"
-
+        anchors.margins: 2
         radius: 6
 
-        SequentialAnimation on color {
-            id: subtleFlashAnimation
-            loops: Animation.Infinite
-            running: root.isPrePrayerAlertActive
-            onRunningChanged: if (!running) alertBackground.color = "transparent"
-            ColorAnimation { from: "transparent"; to: Qt.rgba(1.0, 0.84, 0.0, 0.15); duration: 2000; easing.type: Easing.InOutSine }
-            ColorAnimation { from: Qt.rgba(1.0, 0.84, 0.0, 0.15); to: "transparent"; duration: 2000; easing.type: Easing.InOutSine }
-        }
+        readonly property color alertTint: Qt.rgba(0.98, 0.75, 0.37, 0.22)
+        readonly property color hoverTint: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.14)
+        readonly property color expandedTint: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.22)
 
-        border.width: root.isPrePrayerAlertActive ? 1.5 : 0
-        border.color: Qt.rgba(1.0, 0.84, 0.0, 0.4)
+        color: root.isPrePrayerAlertActive
+            ? alertTint
+            : ((root.plasmoidItem && root.plasmoidItem.expanded)
+                ? expandedTint
+                : (mouseArea.containsMouse ? hoverTint : "transparent"))
 
-        // Subtler outer shadow/glow
-        Rectangle {
-            id: shadowEffect
-            anchors.fill: parent
-            anchors.margins: -1.5
-            color: "transparent"
-            radius: parent.radius + 1
-            border.width: root.isPrePrayerAlertActive ? 1 : 0
-            border.color: Qt.rgba(1.0, 0.84, 0.0, 0.08)
-            z: -1
-        }
-    }
+        border.width: root.isPrePrayerAlertActive ? 1 : 0
+        border.color: Qt.rgba(0.98, 0.75, 0.37, 0.55)
 
-    Rectangle {
-        id: gradientBackground
-        anchors.fill: parent
-
-        color: "transparent"
-        radius: 6
-        visible: root.isPrePrayerAlertActive
-        opacity: 0.0
-
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(1.0, 0.84, 0.0, 0.05) }
-            GradientStop { position: 0.5; color: Qt.rgba(1.0, 0.84, 0.0, 0.12) }
-            GradientStop { position: 1.0; color: Qt.rgba(1.0, 0.84, 0.0, 0.05) }
+        Behavior on color {
+            ColorAnimation { duration: 180 }
         }
 
         SequentialAnimation on opacity {
-            loops: Animation.Infinite
             running: root.isPrePrayerAlertActive
-            onRunningChanged: if (!running) gradientBackground.opacity = 0.0
-            NumberAnimation { from: 0.0; to: 1.0; duration: 3000; easing.type: Easing.InOutQuad }
-            NumberAnimation { from: 1.0; to: 0.0; duration: 3000; easing.type: Easing.InOutQuad }
+            loops: Animation.Infinite
+            onRunningChanged: if (!running) surfacePill.opacity = 1.0
+            NumberAnimation { from: 1.0; to: 0.65; duration: 1400; easing.type: Easing.InOutSine }
+            NumberAnimation { from: 0.65; to: 1.0; duration: 1400; easing.type: Easing.InOutSine }
         }
     }
 
-    // --- MouseArea ---
+    // --- Click / Hover Interaction ---
     MouseArea {
         id: mouseArea
         property bool wasExpanded: false
         anchors.fill: parent
         hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
 
         onPressed: wasExpanded = root.plasmoidItem ? root.plasmoidItem.expanded : false
-        onClicked: mouse => {
+        onClicked: {
             if (root.plasmoidItem) {
-                root.plasmoidItem.expanded = !wasExpanded
+                root.plasmoidItem.expanded = !wasExpanded;
             }
         }
     }
@@ -240,68 +222,86 @@ Item {
             case 3: return Qt.resolvedUrl("compact-styles/ToggleHorizontal.qml");
             case 4: return Qt.resolvedUrl("compact-styles/HorizontalRemaining.qml");
             case 5: return Qt.resolvedUrl("compact-styles/HorizontalSingleLine.qml");
-            default: return Qt.resolvedUrl("compact-styles/VerticalStandard.qml");
+            default: return Qt.resolvedUrl("compact-styles/CountdownSideBySide.qml");
         }
     }
 
-    Loader {
-        id: layoutSwitcher
+    // --- Main Panel Row ---
+    RowLayout {
+        id: contentRow
         anchors.fill: parent
-        anchors.leftMargin: 2
+        anchors.leftMargin: Kirigami.Units.smallSpacing
+        anchors.rightMargin: Kirigami.Units.smallSpacing
         anchors.topMargin: 2
         anchors.bottomMargin: 2
-        anchors.rightMargin: root.showMediaBtn ? (Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing + 2) : 2
+        spacing: Kirigami.Units.smallSpacing
+        LayoutMirroring.enabled: root.languageIndex === 1
+        LayoutMirroring.childrenInherit: true
 
-        source: getStyleSource(root.compactStyle)
+        Kirigami.Icon {
+            id: mosqueIcon
+            visible: root.showCompactIcon && (root.compactAutoWidth || root.configuredMinWidth >= 110)
+            source: Qt.resolvedUrl("../icons/mosque.svg")
+            isMask: true
+            color: root.isPrePrayerAlertActive ? "#FAC05E" : Kirigami.Theme.textColor
+            Layout.preferredWidth: Math.min(Kirigami.Units.iconSizes.smallMedium, Math.max(14, root.height * 0.55))
+            Layout.preferredHeight: Layout.preferredWidth
+            Layout.alignment: Qt.AlignVCenter
+        }
 
-        onLoaded: {
-            if (item) {
-                item.compactRoot = root
+        Loader {
+            id: layoutSwitcher
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.minimumWidth: item ? Math.ceil(item.implicitWidth) : Kirigami.Units.gridUnit * 4
+            Layout.preferredWidth: item ? Math.ceil(item.implicitWidth) : Kirigami.Units.gridUnit * 6
+            Layout.alignment: Qt.AlignVCenter
+
+            source: getStyleSource(root.compactStyle)
+
+            onLoaded: {
+                if (item) {
+                    item.compactRoot = root;
+                }
+            }
+        }
+
+        ToolButton {
+            id: mediaButton
+            visible: root.showMediaBtn
+            Layout.preferredWidth: Kirigami.Units.iconSizes.small
+            Layout.preferredHeight: Kirigami.Units.iconSizes.small
+            Layout.alignment: Qt.AlignVCenter
+
+            flat: true
+            hoverEnabled: true
+            focusPolicy: Qt.NoFocus
+
+            property bool isAudioActive: (root.plasmoidItem && root.plasmoidItem.isAnyAudioPlaying)
+            opacity: (isAudioActive || mouseArea.containsMouse || hovered) ? 1.0 : 0.45
+            Behavior on opacity { NumberAnimation { duration: 150 } }
+
+            icon.name: isAudioActive ? "media-playback-pause" : "media-playback-start"
+
+            onClicked: {
+                if (root.plasmoidItem) root.plasmoidItem.togglePlayback();
             }
         }
     }
 
-    // --- Media Button Overlay ---
-    ToolButton {
-        id: mediaButton
-        visible: root.showMediaBtn
-
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.rightMargin: 2
-
-        width: Kirigami.Units.iconSizes.small
-        height: Kirigami.Units.iconSizes.small
-
-        flat: true
-        hoverEnabled: true
-        focusPolicy: Qt.NoFocus // NO YELLOW BOXES!
-
-        property bool isAudioActive: (root.plasmoidItem && root.plasmoidItem.isAnyAudioPlaying)
-        opacity: (isAudioActive || mouseArea.containsMouse || hovered) ? 1.0 : 0.0
-        Behavior on opacity { NumberAnimation { duration: 150 } }
-
-        icon.name: isAudioActive ? "media-playback-pause" : "media-playback-start"
-
-        onClicked: {
-            if (root.plasmoidItem) root.plasmoidItem.togglePlayback()
-        }
-    }
-
-    // --- Subtle tooltip ---
+    // --- Helpful Tooltip on Hover ---
     ToolTip {
-        id: debugTooltip
-        visible: mouseArea.containsMouse && root.isPrePrayerAlertActive
+        id: panelTooltip
+        visible: mouseArea.containsMouse && root.nextPrayerName !== ""
+        delay: 450
         text: {
-            if (root.languageIndex === 1) {
-                return "تنبيه: باقي 5 دقائق على " + root.nextPrayerName;
-            } else if (root.languageIndex === 2) {
-                return "Uyarı: " + root.nextPrayerName + " vaktine 5 dakika kaldı";
-            } else {
-                return "Alert: " + root.nextPrayerName + " in 5 minutes";
+            if (root.isPrePrayerAlertActive) {
+                if (root.languageIndex === 1) return "تنبيه: اقتربت صلاة " + root.nextPrayerName + " (" + root.nextPrayerTime + ")";
+                if (root.languageIndex === 2) return "Uyarı: " + root.nextPrayerName + " vakti yaklaştı (" + root.nextPrayerTime + ")";
+                return "Soon: " + root.nextPrayerName + " at " + root.nextPrayerTime;
             }
+            let leftStr = root.countdownText ? (" • " + root.countdownText) : "";
+            return root.nextPrayerName + " — " + root.nextPrayerTime + leftStr;
         }
     }
 }
-
-

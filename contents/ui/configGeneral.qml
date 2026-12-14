@@ -29,6 +29,10 @@ KCM.SimpleKCM {
 
     // General
     property alias cfg_compactStyle: compactStyleCombo.currentIndex
+    property alias cfg_compactAutoWidth: compactAutoWidthCheck.checked
+    property alias cfg_compactMinWidth: compactMinWidthSpin.value
+    property alias cfg_compactFontScale: compactFontScaleSlider.value
+    property alias cfg_showCompactIcon: showCompactIconCheck.checked
     property alias cfg_hourFormat: hourFormatCheck.checked
     property alias cfg_languageIndex: languageCombo.currentIndex
     property alias cfg_useArabicNumbers: useArabicNumbersCheck.checked
@@ -82,11 +86,15 @@ KCM.SimpleKCM {
     property var cfg_citations
     property var cfg_citationsDefault
     property var cfg_cityDefault
+    property var cfg_compactAutoWidthDefault
+    property var cfg_compactFontScaleDefault
+    property var cfg_compactMinWidthDefault
     property var cfg_compactStyleDefault
     property var cfg_countryDefault
     property var cfg_dhuhrOffsetMinutesDefault
     property var cfg_email
     property var cfg_emailDefault
+    property var cfg_enablePrePrayerGlowDefault
     property var cfg_enableQuranDefault
     property var cfg_fajrOffsetMinutesDefault
     property var cfg_hijriOffsetDefault
@@ -111,6 +119,7 @@ KCM.SimpleKCM {
     property var cfg_quranReciterIndexDefault
     property var cfg_schoolDefault
     property var cfg_showBackgroundDefault
+    property var cfg_showCompactIconDefault
     property var cfg_showMidnightDefault
     property var cfg_showLastThirdDefault
     property var cfg_showEmojisDefault
@@ -399,6 +408,44 @@ KCM.SimpleKCM {
                 { ar: "أفقي متبقي", en: "Horizontal Remaining", tr: "Yatay Kalan Süre" },
                 { ar: "أفقي(قياسي)", en: "Horizontal Single Line", tr: "Yatay Tek Satır" }
             ]
+        }
+        CheckBox {
+            id: showCompactIconCheck
+            text: t("Show mosque icon in panel", "إظهار أيقونة المسجد في الشريط", "Panelde cami simgesini göster")
+            Kirigami.FormData.label: ""
+        }
+        CheckBox {
+            id: compactAutoWidthCheck
+            text: t("Auto-fit panel width to text", "توسيع العرض تلقائياً ليناسب النص", "Panel genişliğini metne göre otomatik ayarla")
+            Kirigami.FormData.label: t("Panel Sizing:", "حجم الإضافة في الشريط:", "Panel Boyutu:")
+        }
+        RowLayout {
+            Kirigami.FormData.label: t("Minimum Panel Width:", "الحد الأدنى للعرض:", "En Az Panel Genişliği:")
+            SpinBox {
+                id: compactMinWidthSpin
+                from: 80
+                to: 420
+                stepSize: 10
+                editable: true
+            }
+            Label {
+                text: "px"
+                opacity: 0.75
+            }
+        }
+        RowLayout {
+            Kirigami.FormData.label: t("Panel Text Scale:", "حجم خط الشريط:", "Panel Yazı Ölçeği:")
+            Slider {
+                id: compactFontScaleSlider
+                Layout.fillWidth: true
+                from: 75
+                to: 150
+                stepSize: 5
+            }
+            Label {
+                text: Math.round(compactFontScaleSlider.value) + "%"
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 2.5
+            }
         }
         ComboBox {
             id: languageCombo;

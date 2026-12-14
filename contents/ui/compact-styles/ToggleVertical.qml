@@ -1,34 +1,27 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 Label {
     id: pluginRoot
-    
-    // Injected by the Loader
     property var compactRoot
-
-    anchors.fill: parent
 
     horizontalAlignment: Text.AlignHCenter
     verticalAlignment: Text.AlignVCenter
 
-    font.pointSize: compactRoot ? compactRoot.customFontSize : 10
+    font.pointSize: compactRoot ? Math.max(7.5, compactRoot.customFontSize - 0.5) : 9.5
     fontSizeMode: Text.Fit
-
-    color: (compactRoot && compactRoot.isPrePrayerAlertActive) ? 
-           Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.9) : 
-           Kirigami.Theme.textColor
-
-    font.weight: (compactRoot && compactRoot.isPrePrayerAlertActive) ? Font.Bold : Font.Medium
+    minimumPixelSize: 8
+    font.features: ({ "tnum": 1 })
+    font.weight: (compactRoot && compactRoot.isPrePrayerAlertActive) ? Font.Bold : Font.DemiBold
+    color: (compactRoot && compactRoot.isPrePrayerAlertActive) ? "#FAC05E" : Kirigami.Theme.textColor
+    lineHeight: 1.05
 
     text: {
-        if (!compactRoot) return ""
+        if (!compactRoot) return "";
         if (!compactRoot.toggleViewIsPrayerTime) {
-            return compactRoot.getTimeLeftText() + "\n" + compactRoot.countdownText.substring(0, 5)
-        } else {
-            return compactRoot.nextPrayerName + "\n" + compactRoot.nextPrayerTime
+            return compactRoot.getTimeLeftText() + "\n" + compactRoot.countdownText.substring(0, 5);
         }
+        return compactRoot.nextPrayerName + "\n" + compactRoot.nextPrayerTime;
     }
 }

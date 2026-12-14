@@ -5,40 +5,27 @@ import org.kde.kirigami as Kirigami
 
 RowLayout {
     id: pluginRoot
-    
-    // Injected by the Loader
     property var compactRoot
 
-    anchors.centerIn: parent
+    LayoutMirroring.enabled: compactRoot && compactRoot.languageIndex === 1
+    LayoutMirroring.childrenInherit: true
     spacing: Kirigami.Units.smallSpacing
 
     Label {
         Layout.alignment: Qt.AlignVCenter
-        horizontalAlignment: Text.AlignRight
-
         font.pointSize: compactRoot ? compactRoot.customFontSize : 10
-
-        color: (compactRoot && compactRoot.isPrePrayerAlertActive) ?
-               Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.9) :
-               Kirigami.Theme.textColor
-
-        font.weight: (compactRoot && compactRoot.isPrePrayerAlertActive) ? Font.Bold : Font.Medium
-
+        font.weight: Font.DemiBold
+        color: Kirigami.Theme.textColor
         text: compactRoot ? compactRoot.nextPrayerName : ""
     }
 
     Label {
         Layout.alignment: Qt.AlignVCenter
-        horizontalAlignment: Text.AlignLeft
-
         font.pointSize: compactRoot ? compactRoot.customFontSize : 10
-
-        color: (compactRoot && compactRoot.isPrePrayerAlertActive) ?
-               Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.9) :
-               Kirigami.Theme.textColor
-
-        font.weight: (compactRoot && compactRoot.isPrePrayerAlertActive) ? Font.Bold : Font.Medium
-
+        font.features: ({ "tnum": 1 })
+        font.weight: Font.Medium
+        color: (compactRoot && compactRoot.isPrePrayerAlertActive) ? "#FAC05E" : Kirigami.Theme.textColor
+        opacity: (compactRoot && compactRoot.isPrePrayerAlertActive) ? 1.0 : 0.82
         text: compactRoot ? compactRoot.countdownText.substring(0, 5) : ""
     }
 }

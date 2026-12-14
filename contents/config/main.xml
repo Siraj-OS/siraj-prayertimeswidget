@@ -40,6 +40,18 @@
     <entry name="compactStyle" type="Int">
       <default>1</default>
     </entry>
+    <entry name="compactAutoWidth" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="compactMinWidth" type="Int">
+      <default>170</default>
+    </entry>
+    <entry name="compactFontScale" type="Int">
+      <default>100</default>
+    </entry>
+    <entry name="showCompactIcon" type="Bool">
+      <default>true</default>
+    </entry>
     <entry name="hijriOffset" type="Int">
       <default>0</default>
     </entry>
