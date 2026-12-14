@@ -163,7 +163,7 @@ KCM.SimpleKCM {
     function autoSelectMethodFromCoords(lat, lon) {
         if (!lat || !lon) return;
         let xhr = new XMLHttpRequest();
-        xhr.open("GET", `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`, true);
+        xhr.open("GET", `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&localityLanguage=en`, true);
         xhr.onreadystatechange = function() {
             if (xhr.readyState === 4 && xhr.status === 200) {
                 try {
