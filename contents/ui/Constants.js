@@ -19,6 +19,258 @@ const PRAYER_KEYS_WITH_ADHAN = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"]
 /** Prayer key order for computing next prayer (used in highlightActivePrayer) */
 const PRAYER_KEYS_CHECK_ORDER = ["Isha", "Maghrib", "Asr", "Dhuhr", "Sunrise", "Fajr"]
 
+/**
+ * Single source of truth for calculation methods shared across UI, API requests,
+ * and the offline astronomical calculator. Array index matches config ComboBox index
+ * and stored Plasmoid.configuration.method value (preserving existing user configs).
+ * Parameters verified against https://api.aladhan.com/v1/methods.
+ */
+const CALCULATION_METHODS = [
+    { id: 0,  ar: "الشيعة الاثنا عشرية", en: "Shia Ithna-Ansari", tr: "Şii İsnaaşeriyye", fajrAngle: 16.0, ishaAngle: 14.0, ishaMinutes: null, maghribAngle: 4.0, maghribMinutes: null, midnightMode: "JAFARI", offlineSupported: true },
+    { id: 1,  ar: "جامعة العلوم الإسلامية بكراتشي", en: "University of Islamic Sciences, Karachi", tr: "Karaçi İslam İlimleri Üniversitesi", fajrAngle: 18.0, ishaAngle: 18.0, ishaMinutes: null, maghribAngle: null, maghribMinutes: null, midnightMode: "STANDARD", offlineSupported: true },
+    { id: 2,  ar: "الجمعية الإسلامية لأمريكا الشمالية", en: "Islamic Society of North America", tr: "Kuzey Amerika İslam Toplumu (ISNA)", fajrAngle: 15.0, ishaAngle: 15.0, ishaMinutes: null, maghribAngle: null, maghribMinutes: null, midnightMode: "STANDARD", offlineSupported: true },
+    { id: 3,  ar: "رابطة العالم الإسلامي", en: "Muslim World League", tr: "Dünya İslam Birliği (Rabıta)", fajrAngle: 18.0, ishaAngle: 17.0, ishaMinutes: null, maghribAngle: null, maghribMinutes: null, midnightMode: "STANDARD", offlineSupported: true },
+    { id: 4,  ar: "جامعة أم القرى بمكة المكرمة", en: "Umm Al-Qura University, Makkah", tr: "Ümmü'l-Kurâ Üniversitesi, Mekke", fajrAngle: 18.5, ishaAngle: null, ishaMinutes: 90, maghribAngle: null, maghribMinutes: null, midnightMode: "STANDARD", offlineSupported: true },
+    { id: 5,  ar: "الهيئة العامة المصرية للمساحة", en: "Egyptian General Authority of Survey", tr: "Mısır Genel Araştırma Kurumu", fajrAngle: 19.5, ishaAngle: 17.5, ishaMinutes: null, maghribAngle: null, maghribMinutes: null, midnightMode: "STANDARD", offlineSupported: true },
+    { id: 7,  ar: "معهد الجيوفيزياء بجامعة طهران", en: "Institute of Geophysics, University of Tehran", tr: "Tahran Üniversitesi Jeofizik Enstitüsü", fajrAngle: 17.7, ishaAngle: 14.0, ishaMinutes: null, maghribAngle: 4.5, maghribMinutes: null, midnightMode: "JAFARI", offlineSupported: true },
+    { id: 8,  ar: "منطقة الخليج", en: "Gulf Region", tr: "Körfez Bölgesi", fajrAngle: 19.5, ishaAngle: null, ishaMinutes: 90, maghribAngle: null, maghribMinutes: null, midnightMode: "STANDARD", offlineSupported: true },
+    { id: 9,  ar: "الكويت", en: "Kuwait", tr: "Kuveyt", fajrAngle: 18.0, ishaAngle: 17.5, ishaMinutes: null, maghribAngle: null, maghribMinutes: null, midnightMode: "STANDARD", offlineSupported: true },
+    { id: 10, ar: "قطر", en: "Qatar", tr: "Katar", fajrAngle: 18.0, ishaAngle: null, ishaMinutes: 90, maghribAngle: null, maghribMinutes: null, midnightMode: "STANDARD", offlineSupported: true },
+    { id: 11, ar: "مجلس الشؤون الإسلامية بسنغافورة", en: "Majlis Ugama Islam Singapura, Singapore", tr: "Singapur İslam Meclisi (MUIS)", fajrAngle: 20.0, ishaAngle: 18.0, ishaMinutes: null, maghribAngle: null, maghribMinutes: null, midnightMode: "STANDARD", offlineSupported: true },
+    { id: 12, ar: "اتحاد المنظمات الإسلامية بفرنسا", en: "Union Organization islamic de France", tr: "Fransa İslam Kuruluşları Birliği (UOIF)", fajrAngle: 12.0, ishaAngle: 12.0, ishaMinutes: null, maghribAngle: null, maghribMinutes: null, midnightMode: "STANDARD", offlineSupported: true },
+    { id: 13, ar: "رئاسة الشؤون الدينية التركية", en: "Diyanet Isleri Baskanligi, Turkey", tr: "Diyanet İşleri Başkanlığı, Türkiye", fajrAngle: 18.0, ishaAngle: 17.0, ishaMinutes: null, maghribAngle: null, maghribMinutes: null, midnightMode: "STANDARD", offlineSupported: true },
+    { id: 14, ar: "الإدارة الدينية لمسلمي روسيا", en: "Spiritual Administration of Muslims of Russia", tr: "Rusya Müslümanları Dini İdaresi", fajrAngle: 16.0, ishaAngle: 15.0, ishaMinutes: null, maghribAngle: null, maghribMinutes: null, midnightMode: "STANDARD", offlineSupported: true },
+    { id: 21, ar: "المغرب", en: "Morocco", tr: "Fas", fajrAngle: 19.0, ishaAngle: 17.0, ishaMinutes: null, maghribAngle: null, maghribMinutes: null, midnightMode: "STANDARD", offlineSupported: true },
+    { id: 16, ar: "دبي", en: "Dubai", tr: "Dubai", fajrAngle: 18.2, ishaAngle: 18.2, ishaMinutes: null, maghribAngle: null, maghribMinutes: null, midnightMode: "STANDARD", offlineSupported: true },
+    { id: 17, ar: "إدارة التنمية الإسلامية الماليزية", en: "Jabatan Kemajuan Islam Malaysia (JAKIM)", tr: "Malezya İslam Gelişimi Departmanı (JAKIM)", fajrAngle: 20.0, ishaAngle: 18.0, ishaMinutes: null, maghribAngle: null, maghribMinutes: null, midnightMode: "STANDARD", offlineSupported: true },
+    { id: 18, ar: "تونس", en: "Tunisia", tr: "Tunus", fajrAngle: 18.0, ishaAngle: 18.0, ishaMinutes: null, maghribAngle: null, maghribMinutes: null, midnightMode: "STANDARD", offlineSupported: true },
+    { id: 19, ar: "الجزائر", en: "Algeria", tr: "Cezayir", fajrAngle: 18.0, ishaAngle: 17.0, ishaMinutes: null, maghribAngle: null, maghribMinutes: null, midnightMode: "STANDARD", offlineSupported: true },
+    { id: 20, ar: "وزارة الشؤون الدينية في إندونيسيا", en: "Kementerian Agama Republik Indonesia", tr: "Endonezya Din İşleri Bakanlığı", fajrAngle: 20.0, ishaAngle: 18.0, ishaMinutes: null, maghribAngle: null, maghribMinutes: null, midnightMode: "STANDARD", offlineSupported: true },
+    { id: 22, ar: "الجماعة الإسلامية في لشبونة (البرتغال)", en: "Comunidade Islamica de Lisboa (Portugal)", tr: "Lizbon İslam Toplumu (Portekiz)", fajrAngle: 18.0, ishaAngle: null, ishaMinutes: 77, maghribAngle: null, maghribMinutes: 3, midnightMode: "STANDARD", offlineSupported: true },
+    { id: 23, ar: "وزارة الأوقاف والشؤون والمقدسات الإسلامية الأردنية", en: "Ministry of Awqaf, Jordan", tr: "Ürdün Evkaf Bakanlığı", fajrAngle: 18.0, ishaAngle: 18.0, ishaMinutes: null, maghribAngle: null, maghribMinutes: 5, midnightMode: "STANDARD", offlineSupported: true }
+];
+
+/**
+ * High-latitude adjustment methods matching AlAdhan latitudeAdjustmentMethod IDs.
+ * Index matches the ComboBox index and config value.
+ */
+const HIGH_LATITUDE_METHODS = [
+    { id: 0, ar: "بدون تعديل", en: "None (Strict Angles)", tr: "Ayarlama Yok" },
+    { id: 1, ar: "منتصف الليل", en: "Middle of the Night", tr: "Gece Yarısı" },
+    { id: 2, ar: "سُبع الليل", en: "One-Seventh of the Night", tr: "Gecenin Yedide Biri" },
+    { id: 3, ar: "حسب الزاوية (الافتراضي)", en: "Angle-Based (Default)", tr: "Açı Tabanlı (Varsayılan)" }
+];
+
+function configNumber(value, fallback) {
+    if (value === undefined || value === null || value === "") return fallback;
+    const parsed = Number(value);
+    return isNaN(parsed) ? fallback : parsed;
+}
+
+function getMethodByIndex(index) {
+    const idx = Math.trunc(configNumber(index, 3));
+    if (idx < 0 || idx >= CALCULATION_METHODS.length) return null;
+    return CALCULATION_METHODS[idx];
+}
+
+function getMethodById(methodId) {
+    const id = Math.trunc(configNumber(methodId, -1));
+    for (let i = 0; i < CALCULATION_METHODS.length; i++) {
+        if (CALCULATION_METHODS[i].id === id) return CALCULATION_METHODS[i];
+    }
+    return null;
+}
+
+function getHighLatitudeMethodByIndex(index) {
+    const idx = Math.trunc(configNumber(index, 3));
+    if (idx < 0 || idx >= HIGH_LATITUDE_METHODS.length) return HIGH_LATITUDE_METHODS[3];
+    return HIGH_LATITUDE_METHODS[idx];
+}
+
+/**
+ * Resolves an Adhan audio path into a playable URL.
+ * Empty values and legacy broken paths pointing to contents/ui/contents/audio/Adhan.mp3
+ * fall back cleanly to defaultUrl.
+ */
+function resolveAudioUrl(rawPath, defaultUrl) {
+    const cleaned = (rawPath === undefined || rawPath === null) ? "" : String(rawPath).trim();
+    if (cleaned === "" || cleaned.indexOf("contents/ui/contents/audio/Adhan.mp3") !== -1) {
+        return defaultUrl;
+    }
+    if (cleaned.startsWith("file://") || cleaned.startsWith("qrc:/") || cleaned.startsWith("http://") || cleaned.startsWith("https://")) {
+        return cleaned;
+    }
+    // Encode path segments safely for local paths containing spaces or Unicode characters.
+    const encoded = cleaned.split("/").map(function(part) {
+        return encodeURIComponent(part);
+    }).join("/");
+    return cleaned.startsWith("/") ? ("file://" + encoded) : ("file:///" + encoded);
+}
+
+/**
+ * Parses comma-separated pre-Adhan minutes into unique positive integers sorted descending.
+ */
+function parsePreNotificationWindows(rawStr) {
+    if (!rawStr || String(rawStr).trim() === "") return [];
+    const seen = {};
+    const result = [];
+    const parts = String(rawStr).split(",");
+    for (let i = 0; i < parts.length; i++) {
+        const n = parseInt(parts[i].trim(), 10);
+        if (!isNaN(n) && n > 0 && !seen[n]) {
+            seen[n] = true;
+            result.push(n);
+        }
+    }
+    result.sort(function(a, b) { return b - a; });
+    return result;
+}
+
+/**
+ * Formats minutes in natural Arabic singular/dual/plural forms.
+ */
+function formatArabicMinutes(minutes) {
+    const n = Math.max(0, Math.round(Number(minutes) || 0));
+    if (n === 1) return "دقيقة واحدة";
+    if (n === 2) return "دقيقتان";
+    if (n >= 3 && n <= 10) return n + " دقائق";
+    return n + " دقيقة";
+}
+
+/**
+ * Determines which pre-prayer reminders should fire on this tick without bursting
+ * missed reminders when the widget starts late or wakes from sleep.
+ *
+ * Returns { toSend: [{ prayerName, prayerDateKey, targetMinutes, minutesUntil, key }], nextState }.
+ */
+function evaluatePreNotifications(params) {
+    const timings = params.timings || {};
+    const nowMs = params.nowMs;
+    const windows = parsePreNotificationWindows(params.preNotificationMinutes);
+    const notifiedKeys = Object.assign({}, params.notifiedKeys || {});
+    const prevRemainingByPrayer = Object.assign({}, params.prevRemainingByPrayer || {});
+    const lastCheckMs = params.lastCheckMs || 0;
+    const maxNormalGapMs = params.maxNormalGapMs || (2 * 60 * 1000);
+    const initialGraceMs = params.initialGraceMs || (60 * 1000);
+    const isInitialOrAfterGap = (lastCheckMs <= 0) || (nowMs < lastCheckMs) || ((nowMs - lastCheckMs) > maxNormalGapMs);
+
+    const toSend = [];
+    if (windows.length === 0 || !timings.Fajr) {
+        return {
+            toSend: toSend,
+            notifiedKeys: notifiedKeys,
+            prevRemainingByPrayer: prevRemainingByPrayer,
+            lastCheckMs: nowMs
+        };
+    }
+
+    const nowDate = new Date(nowMs);
+    const formatDateKey = function(d) {
+        return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    };
+    const parsePrayerDate = function(prayerName, timeStr) {
+        if (!timeStr || timeStr === "--:--") return null;
+        const parts = String(timeStr).split(":");
+        if (parts.length < 2) return null;
+        const hh = parseInt(parts[0], 10);
+        const mm = parseInt(parts[1], 10);
+        if (isNaN(hh) || isNaN(mm)) return null;
+        const dt = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate(), hh, mm, 0, 0);
+        if (prayerName === "Fajr" && dt.getTime() < nowMs) {
+            dt.setDate(dt.getDate() + 1);
+        }
+        return dt;
+    };
+
+    // Prune keys belonging to dates older than today so the persisted map stays tiny.
+    const todayKey = formatDateKey(nowDate);
+    Object.keys(notifiedKeys).forEach(function(k) {
+        const keyDate = k.slice(0, 10);
+        if (keyDate.length === 10 && keyDate < todayKey) {
+            delete notifiedKeys[k];
+        }
+    });
+
+    for (let p = 0; p < PRAYER_KEYS_WITH_ADHAN.length; p++) {
+        const prayerName = PRAYER_KEYS_WITH_ADHAN[p];
+        const prayerDate = parsePrayerDate(prayerName, timings[prayerName]);
+        if (!prayerDate) continue;
+
+        const prayerDateKey = formatDateKey(prayerDate);
+        const stateKey = prayerDateKey + "|" + prayerName;
+        const diffMs = prayerDate.getTime() - nowMs;
+        const prevDiffMs = prevRemainingByPrayer[stateKey];
+
+        if (diffMs <= 0) {
+            delete prevRemainingByPrayer[stateKey];
+            continue;
+        }
+
+        const dueCandidates = [];
+        for (let w = 0; w < windows.length; w++) {
+            const targetMinutes = windows[w];
+            const targetMs = targetMinutes * 60 * 1000;
+            const notifKey = prayerDateKey + "-" + prayerName + "-" + targetMinutes;
+
+            if (notifiedKeys[notifKey]) continue;
+
+            if (isInitialOrAfterGap || prevDiffMs === undefined) {
+                // Skip missed windows; allow only an exact hit within the grace window.
+                if (diffMs <= targetMs && diffMs >= (targetMs - initialGraceMs)) {
+                    dueCandidates.push({
+                        prayerName: prayerName,
+                        prayerDateKey: prayerDateKey,
+                        targetMinutes: targetMinutes,
+                        minutesUntil: Math.max(1, Math.ceil(diffMs / 60000)),
+                        key: notifKey
+                    });
+                } else if (diffMs < (targetMs - initialGraceMs)) {
+                    notifiedKeys[notifKey] = true;
+                }
+            } else {
+                // Normal tick: fire when remaining time crosses the target boundary.
+                if (prevDiffMs > targetMs && diffMs <= targetMs) {
+                    dueCandidates.push({
+                        prayerName: prayerName,
+                        prayerDateKey: prayerDateKey,
+                        targetMinutes: targetMinutes,
+                        minutesUntil: Math.max(1, Math.ceil(diffMs / 60000)),
+                        key: notifKey
+                    });
+                }
+            }
+        }
+
+        if (dueCandidates.length > 0) {
+            // If a single tick somehow crossed multiple boundaries, send only the closest one
+            // and suppress the older ones so the user never gets duplicate simultaneous alerts.
+            dueCandidates.sort(function(a, b) { return a.targetMinutes - b.targetMinutes; });
+            const chosen = dueCandidates[0];
+            toSend.push(chosen);
+            for (let c = 0; c < dueCandidates.length; c++) {
+                notifiedKeys[dueCandidates[c].key] = true;
+            }
+        }
+
+        prevRemainingByPrayer[stateKey] = diffMs;
+    }
+
+    // Prune stale prevRemaining entries.
+    Object.keys(prevRemainingByPrayer).forEach(function(k) {
+        const keyDate = k.slice(0, 10);
+        if (keyDate.length === 10 && keyDate < todayKey) {
+            delete prevRemainingByPrayer[k];
+        }
+    });
+
+    return {
+        toSend: toSend,
+        notifiedKeys: notifiedKeys,
+        prevRemainingByPrayer: prevRemainingByPrayer,
+        lastCheckMs: nowMs
+    };
+}
+
 const surahData = [
     ["Al-Fatiha", "الفاتحة", 7], ["Al-Baqarah", "البقرة", 286], ["Al-Imran", "آل عمران", 200], ["An-Nisa", "النساء", 176],
     ["Al-Ma'idah", "المائدة", 120], ["Al-An'am", "الأنعام", 165], ["Al-A'raf", "الأعراف", 206], ["Al-Anfal", "الأنفال", 75],

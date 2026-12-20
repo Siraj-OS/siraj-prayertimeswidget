@@ -26,7 +26,11 @@ Item {
     property string nextPrayerName: ""
     property string nextPrayerTime: ""
     property string countdownText: ""
+    property real cycleProgress: 0.0
+    property string qiblaBadgeText: ""
     property int compactStyle: 1
+    readonly property int panelProgressMode: Plasmoid.configuration.panelProgressMode !== undefined ? Plasmoid.configuration.panelProgressMode : 0
+    readonly property bool showQiblaInPanel: Plasmoid.configuration.showQiblaInPanel === true
 
     // --- Properties for language and format ---
     property int languageIndex: 0
@@ -198,6 +202,27 @@ Item {
         }
     }
 
+    // --- Thin elapsed-progress bar at bottom of panel pill (mode 1) ---
+    Rectangle {
+        visible: root.panelProgressMode === 1 && root.nextPrayerName !== ""
+        anchors.left: surfacePill.left
+        anchors.right: surfacePill.right
+        anchors.bottom: surfacePill.bottom
+        anchors.leftMargin: 4
+        anchors.rightMargin: 4
+        anchors.bottomMargin: 1
+        height: 2.5
+        radius: 1.5
+        color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.14)
+
+        Rectangle {
+            width: Math.max(2, parent.width * Math.max(0.0, Math.min(1.0, root.cycleProgress)))
+            height: parent.height
+            radius: 1.5
+            color: root.isPrePrayerAlertActive ? "#FAC05E" : Kirigami.Theme.highlightColor
+        }
+    }
+
     // --- Click / Hover Interaction ---
     MouseArea {
         id: mouseArea
@@ -249,6 +274,42 @@ Item {
             Layout.alignment: Qt.AlignVCenter
         }
 
+        // Small circular elapsed-progress ring (mode 2)
+        Canvas {
+            id: progressRing
+            visible: root.panelProgressMode === 2 && root.nextPrayerName !== ""
+            Layout.preferredWidth: Math.min(20, Math.max(14, root.height * 0.55))
+            Layout.preferredHeight: Layout.preferredWidth
+            Layout.alignment: Qt.AlignVCenter
+            readonly property real progress: Math.max(0.0, Math.min(1.0, root.cycleProgress))
+            readonly property color trackColor: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.2)
+            readonly property color fillColor: root.isPrePrayerAlertActive ? "#FAC05E" : Kirigami.Theme.highlightColor
+            onProgressChanged: requestPaint()
+            onFillColorChanged: requestPaint()
+            onTrackColorChanged: requestPaint()
+            onPaint: {
+                const ctx = getContext("2d");
+                ctx.reset();
+                const cx = width / 2;
+                const cy = height / 2;
+                const r = Math.max(3, (Math.min(width, height) / 2) - 2.5);
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx.strokeStyle = trackColor;
+                ctx.lineWidth = 2.4;
+                ctx.stroke();
+
+                if (progress > 0) {
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r, -Math.PI / 2, (-Math.PI / 2) + (Math.PI * 2 * progress), false);
+                    ctx.strokeStyle = fillColor;
+                    ctx.lineWidth = 2.4;
+                    ctx.lineCap = "round";
+                    ctx.stroke();
+                }
+            }
+        }
+
         Loader {
             id: layoutSwitcher
             Layout.fillWidth: true
@@ -264,6 +325,15 @@ Item {
                     item.compactRoot = root;
                 }
             }
+        }
+
+        Label {
+            visible: root.showQiblaInPanel && root.qiblaBadgeText !== ""
+            Layout.alignment: Qt.AlignVCenter
+            font.pointSize: Math.max(7.0, root.customFontSize - 1.5)
+            font.features: ({ "tnum": 1 })
+            opacity: 0.78
+            text: root.qiblaBadgeText
         }
 
         ToolButton {

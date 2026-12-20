@@ -54,6 +54,6 @@ RowLayout {
         opacity: (compactRoot && compactRoot.isPrePrayerAlertActive) ? 1.0 : 0.85
         lineHeight: 1.05
 
-        text: compactRoot ? (compactRoot.getRemainingText() + "\n" + compactRoot.countdownText.substring(0, 5)) : ""
+        text: compactRoot ? (compactRoot.getRemainingText() + "\n" + compactRoot.countdownText) : ""
     }
 }

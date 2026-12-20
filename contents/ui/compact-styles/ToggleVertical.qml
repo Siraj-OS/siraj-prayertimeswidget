@@ -20,7 +20,7 @@ Label {
     text: {
         if (!compactRoot) return "";
         if (!compactRoot.toggleViewIsPrayerTime) {
-            return compactRoot.getTimeLeftText() + "\n" + compactRoot.countdownText.substring(0, 5);
+            return compactRoot.getTimeLeftText() + "\n" + compactRoot.countdownText;
         }
         return compactRoot.nextPrayerName + "\n" + compactRoot.nextPrayerTime;
     }

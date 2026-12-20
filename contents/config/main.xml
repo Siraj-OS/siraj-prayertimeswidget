@@ -37,6 +37,9 @@
     <entry name="method" type="Int">
       <default>3</default>
     </entry>
+    <entry name="highLatitudeMethod" type="Int">
+      <default>3</default>
+    </entry>
     <entry name="compactStyle" type="Int">
       <default>1</default>
     </entry>
@@ -117,6 +120,9 @@
     <entry name="adhanVolume" type="Double">
       <default>0.5</default>
     </entry>
+    <entry name="quranVolume" type="Double">
+      <default>0.7</default>
+    </entry>
     <entry name="playAdhanForFajr" type="Bool">
       <default>true</default>
     </entry>
@@ -147,6 +153,78 @@
     <entry name="forceOfflineMode" type="Bool">
       <default>false</default>
     </entry>
+
+    <!-- Phase 1.1: Per-prayer Iqamah settings -->
+    <entry name="enablePerPrayerIqamah" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="iqamahFajrMinutes" type="Int"><default>20</default></entry>
+    <entry name="iqamahDhuhrMinutes" type="Int"><default>15</default></entry>
+    <entry name="iqamahAsrMinutes" type="Int"><default>15</default></entry>
+    <entry name="iqamahMaghribMinutes" type="Int"><default>5</default></entry>
+    <entry name="iqamahIshaMinutes" type="Int"><default>15</default></entry>
+    <entry name="iqamahNotifyFajr" type="Bool"><default>true</default></entry>
+    <entry name="iqamahNotifyDhuhr" type="Bool"><default>true</default></entry>
+    <entry name="iqamahNotifyAsr" type="Bool"><default>true</default></entry>
+    <entry name="iqamahNotifyMaghrib" type="Bool"><default>true</default></entry>
+    <entry name="iqamahNotifyIsha" type="Bool"><default>true</default></entry>
+
+    <!-- Phase 1.2: Per-prayer Adhan audio, mode (-1 = global), volume (-1.0 = global) -->
+    <entry name="adhanPathFajr" type="String"><default></default></entry>
+    <entry name="adhanPathDhuhr" type="String"><default></default></entry>
+    <entry name="adhanPathAsr" type="String"><default></default></entry>
+    <entry name="adhanPathMaghrib" type="String"><default></default></entry>
+    <entry name="adhanPathIsha" type="String"><default></default></entry>
+    <entry name="adhanModeFajr" type="Int"><default>-1</default></entry>
+    <entry name="adhanModeDhuhr" type="Int"><default>-1</default></entry>
+    <entry name="adhanModeAsr" type="Int"><default>-1</default></entry>
+    <entry name="adhanModeMaghrib" type="Int"><default>-1</default></entry>
+    <entry name="adhanModeIsha" type="Int"><default>-1</default></entry>
+    <entry name="adhanVolumeFajr" type="Double"><default>-1.0</default></entry>
+    <entry name="adhanVolumeDhuhr" type="Double"><default>-1.0</default></entry>
+    <entry name="adhanVolumeAsr" type="Double"><default>-1.0</default></entry>
+    <entry name="adhanVolumeMaghrib" type="Double"><default>-1.0</default></entry>
+    <entry name="adhanVolumeIsha" type="Double"><default>-1.0</default></entry>
+
+    <!-- Phase 1.4: Do Not Disturb & busy respect (read-only system status) -->
+    <entry name="respectPlasmaDnd" type="Bool"><default>false</default></entry>
+    <entry name="respectAppInhibition" type="Bool"><default>false</default></entry>
+    <entry name="respectSoundInhibition" type="Bool"><default>false</default></entry>
+    <entry name="dndExemptFajr" type="Bool"><default>false</default></entry>
+    <entry name="dndExemptDhuhr" type="Bool"><default>false</default></entry>
+    <entry name="dndExemptAsr" type="Bool"><default>false</default></entry>
+    <entry name="dndExemptMaghrib" type="Bool"><default>false</default></entry>
+    <entry name="dndExemptIsha" type="Bool"><default>false</default></entry>
+
+    <!-- Phase 1.5: Post-Adhan Dua -->
+    <entry name="showPostAdhanDua" type="Bool"><default>false</default></entry>
+    <entry name="postAdhanDuaMode" type="Int"><default>0</default></entry>
+
+    <!-- Phase 1.6: Optional religious reminders & extra estimates -->
+    <entry name="showRamadanTimes" type="Bool"><default>true</default></entry>
+    <entry name="imsakMinutesBeforeFajr" type="Int"><default>10</default></entry>
+    <entry name="remindRamadanImsak" type="Bool"><default>false</default></entry>
+    <entry name="remindRamadanIftar" type="Bool"><default>false</default></entry>
+    <entry name="remindMondayFast" type="Bool"><default>false</default></entry>
+    <entry name="remindThursdayFast" type="Bool"><default>false</default></entry>
+    <entry name="remindWhiteDays" type="Bool"><default>false</default></entry>
+    <entry name="fastingReminderHour" type="Int"><default>20</default></entry>
+    <entry name="remindFridayKahf" type="Bool"><default>false</default></entry>
+    <entry name="fridayKahfHour" type="Int"><default>9</default></entry>
+    <entry name="showFridayLabel" type="Bool"><default>true</default></entry>
+    <entry name="remindJumuah" type="Bool"><default>false</default></entry>
+    <entry name="jumuahReminderTime" type="String"><default></default></entry>
+    <entry name="showDuhaAndMakruh" type="Bool"><default>false</default></entry>
+    <entry name="enableSunriseAlert" type="Bool"><default>false</default></entry>
+    <entry name="includeSunriseInCountdown" type="Bool"><default>false</default></entry>
+
+    <!-- Phase 2: Qibla, Seconds, Progress Indicator, Location Profiles -->
+    <entry name="countdownSecondsMode" type="Int"><default>0</default></entry>
+    <entry name="panelProgressMode" type="Int"><default>0</default></entry>
+    <entry name="showQiblaInPanel" type="Bool"><default>false</default></entry>
+    <entry name="locationProfilesJson" type="String"><default>[]</default></entry>
+    <entry name="activeProfileId" type="String"><default></default></entry>
+    <entry name="defaultProfileId" type="String"><default></default></entry>
 
   </group>
 

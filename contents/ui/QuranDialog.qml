@@ -153,7 +153,7 @@ Dialog {
                     Layout.alignment: Qt.AlignVCenter
                     from: 0.0; to: 1.0; stepSize: 0.05
                     value: widgetRoot.quranVolume
-                    onValueChanged: widgetRoot.quranVolume = value
+                    onMoved: widgetRoot.setQuranVolume(value)
                 }
                 PlasmaComponents.Label {
                     text: Math.round(verseVolumeSlider.value * 100) + "%"

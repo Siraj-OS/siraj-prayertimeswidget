@@ -26,6 +26,6 @@ RowLayout {
         font.weight: Font.Medium
         color: (compactRoot && compactRoot.isPrePrayerAlertActive) ? "#FAC05E" : Kirigami.Theme.textColor
         opacity: (compactRoot && compactRoot.isPrePrayerAlertActive) ? 1.0 : 0.82
-        text: compactRoot ? compactRoot.countdownText.substring(0, 5) : ""
+        text: compactRoot ? compactRoot.countdownText : ""
     }
 }
